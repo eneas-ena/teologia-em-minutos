@@ -873,7 +873,7 @@ function App() {
   useEffect(() => {
     const q = (new URLSearchParams(location.search).get("q") || "").trim();
     if (!q) return;
-    history.replaceState(null, "", location.pathname);
+    window.history.replaceState(null, "", window.location.pathname);
     setTab("inicio");
     setQuestion(q);
   }, []);
