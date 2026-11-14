@@ -253,7 +253,7 @@ html,body{margin:0;padding:0;background:#EFE7D7;}
 .tm-sync-msg{font-size:12.5px;color:var(--gold-d);margin:10px 2px 0;}
 html.dark .tm-syncbtn:not(.ghost){background:#2E6B50;}
 </style>
-<script src="porteiro.js" data-app="Teologia em Minutos" data-versao="1.5"></script>
+<script src="porteiro.js" data-app="Teologia em Minutos" data-versao="1.6" data-protege="https://ghjbljypxksubmcsvaig.supabase.co/rest/v1/rpc/memoria_salvar_extras"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -567,7 +567,7 @@ const {
   useEffect,
   useRef
 } = React;
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.6";
 const ICONS = {
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
@@ -869,6 +869,29 @@ function App() {
   const [syncCode, setSyncCode] = useState(() => getSyncCode());
   const [syncInput, setSyncInput] = useState("");
   const [syncMsg, setSyncMsg] = useState("");
+  const [memMsg, setMemMsg] = useState("");
+  // Leva favoritos e histórico para a Memória do Canivete (mesmo login do Bispo)
+  async function levarMemoria() {
+    const vistos = {}, itens = [];
+    [...favorites, ...history].forEach(x => {
+      if (!x || !x.resposta) return;
+      const k = "tem:" + String((x.question || "") + "|" + (x.format || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 200);
+      if (vistos[k]) return; vistos[k] = 1;
+      const d = /^\d{13}$/.test(String(x.id)) ? new Date(+x.id).toISOString().slice(0, 10) : "";
+      itens.push({ origem: "Teologia em Minutos", tipo: "pesquisa", titulo: String(x.question || "Pergunta").slice(0, 300), referencia: x.referencia || "", referencias: [], tema: x.format || "", data: d, conteudo: x.resposta, chave: k });
+    });
+    if (!itens.length) { setMemMsg("Não há respostas guardadas neste aparelho."); return; }
+    setMemMsg("Enviando…");
+    try {
+      let n = 0;
+      for (let i = 0; i < itens.length; i += 25) {
+        const r = await fetch("https://ghjbljypxksubmcsvaig.supabase.co/rest/v1/rpc/memoria_salvar_extras", { method: "POST", headers: { apikey: "sb_publishable_qXCYqg1WdmelY9D1mptZXg_U8NdoKby", "Content-Type": "application/json" }, body: JSON.stringify({ p_itens: itens.slice(i, i + 25) }) });
+        if (!r.ok) throw new Error((await r.text()).slice(0, 160));
+        n += +(await r.json()) || 0;
+      }
+      setMemMsg("Pronto ✓ " + n + " respostas foram para a Memória do Canivete.");
+    } catch (e) { setMemMsg("Não consegui enviar: " + (e.message || e)); }
+  }
   // link com ?q= (vindo do Canivete): já deixa a pergunta no campo
   useEffect(() => {
     const q = (new URLSearchParams(location.search).get("q") || "").trim();
@@ -1393,7 +1416,14 @@ function App() {
     className: "tm-title sm"
   }, /*#__PURE__*/React.createElement("span", {
     className: "tm-title-2"
-  }, "Favoritos")), favorites.length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, "Favoritos")), /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "0 0 12px" }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: levarMemoria,
+    style: { padding: "8px 14px", borderRadius: 999, border: "1px solid currentColor", background: "transparent", color: "inherit", font: "inherit", fontSize: 14, cursor: "pointer" }
+  }, "Levar para a Memória do Canivete"), memMsg && /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 13, opacity: .8 }
+  }, memMsg)), favorites.length === 0 && /*#__PURE__*/React.createElement("div", {
     className: "tm-empty"
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "heart",
