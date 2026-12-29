@@ -253,7 +253,8 @@ html,body{margin:0;padding:0;background:#EFE7D7;}
 .tm-sync-msg{font-size:12.5px;color:var(--gold-d);margin:10px 2px 0;}
 html.dark .tm-syncbtn:not(.ghost){background:#2E6B50;}
 </style>
-<script src="porteiro.js" data-app="Teologia em Minutos" data-versao="1.6" data-protege="https://ghjbljypxksubmcsvaig.supabase.co/rest/v1/rpc/memoria_salvar_extras"></script>
+<script src="porteiro.js" data-app="Teologia em Minutos" data-versao="1.7" data-protege="https://ghjbljypxksubmcsvaig.supabase.co/rest/v1/rpc/memoria_salvar_extras"></script>
+<meta name="app-version" content="1.7" />
 </head>
 <body>
 <div id="root"></div>
@@ -567,7 +568,7 @@ const {
   useEffect,
   useRef
 } = React;
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7";
 const ICONS = {
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
@@ -1651,6 +1652,54 @@ function App() {
   }), /*#__PURE__*/React.createElement("span", null, "Perfil")))));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(App, null));
+</script>
+<style>
+#tm-upd{position:fixed;top:0;left:0;right:0;z-index:99999;display:none;align-items:center;justify-content:center;gap:10px;
+  padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));
+  background:var(--green,#1F4A3B);color:#fff;font-family:var(--fu,system-ui,sans-serif);font-size:13px;}
+#tm-upd button{background:#fff;color:var(--green,#1F4A3B);border:none;border-radius:20px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;}
+#tm-ia{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:99998;
+  background:var(--card,#FBF7EF);color:var(--muted,#6b6459);border:1px solid var(--line,#e6ddca);border-radius:14px;
+  padding:10px 12px;font-family:var(--fu,system-ui,sans-serif);font-size:12px;line-height:1.35;
+  box-shadow:0 10px 28px rgba(60,45,15,.16);display:none;}
+#tm-ia b{color:var(--green,#1F4A3B);font-weight:600;}
+</style>
+<script>
+/* Padrões do Bispo — aviso de IA (GOVERNANCE) + busca automática de versão nova. Aditivo e isolado do app. */
+(function(){
+  try{
+    var ia=document.createElement('div'); ia.id='tm-ia';
+    ia.innerHTML='<b>\u2726 Respostas geradas por inteligência artificial.</b> Confira sempre à luz das Escrituras.';
+    document.body.appendChild(ia); ia.style.display='block';
+    setTimeout(function(){ ia.style.opacity='0'; ia.style.transition='opacity .6s'; setTimeout(function(){ if(ia&&ia.remove) ia.remove(); },700); }, 8000);
+  }catch(e){}
+  function limparErecarregar(){
+    var fim=function(){ location.reload(); };
+    try{
+      var p=[];
+      if(window.caches&&caches.keys){ p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){ p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }
+      Promise.all(p).then(fim,fim);
+    }catch(e){ fim(); }
+  }
+  function mostrarBanner(){
+    if(document.getElementById('tm-upd')) return;
+    var b=document.createElement('div'); b.id='tm-upd';
+    var s=document.createElement('span'); s.textContent='Nova versão disponível.'; b.appendChild(s);
+    var btn=document.createElement('button'); btn.textContent='Atualizar agora'; btn.onclick=limparErecarregar;
+    b.appendChild(btn); document.body.appendChild(b); b.style.display='flex';
+  }
+  try{
+    var meta=document.querySelector('meta[name="app-version"]');
+    var rodando=meta?meta.getAttribute('content'):null;
+    if(rodando){
+      fetch(location.pathname+'?_v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+        var m=t.match(/name="app-version"\s+content="([^"]+)"/);
+        if(m&&m[1]&&m[1]!==rodando) mostrarBanner();
+      }).catch(function(){});
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
